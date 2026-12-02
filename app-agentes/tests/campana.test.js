@@ -84,7 +84,7 @@ test('si el anuncio no trae enlace de Instagram se usa la publicación de Facebo
   ] } } });
   const c = await C.campana();
   assert.strictEqual(c.reel.red, 'facebook');
-  assert.match(decodeURIComponent(c.reel.embed), /facebook\.com\/plugins\/post\.php.*href=https:\/\/www\.facebook\.com\/111\/posts\/222/);
+  assert.match(decodeURIComponent(c.reel.embed), /facebook\.com\/plugins\/post\.php.*href=https:\/\/www\.facebook\.com\/11111\/posts\/22222/);
 });
 
 test('muestra la campaña activa más reciente aunque no sea la de Consejo Maker', async () => {
