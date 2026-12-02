@@ -54,9 +54,13 @@ async function campana() {
     after = p.paging?.cursors?.after;
     if (!p.paging?.next || !after) break;
   }
-  const hit = todas.filter(c => PATRON_CAMPANA.test(c.name || ''));
-  if (!hit.length) return { encontrada: false, activas: todas.filter(c => c.effective_status === 'ACTIVE').map(c => String(c.name || '').slice(0, 60)).slice(0, 8), total: todas.length };
-  const c = hit.find(x => x.effective_status === 'ACTIVE') || hit.sort((a, b) => String(b.start_time).localeCompare(String(a.start_time)))[0];
+  // Se muestra lo que se está promocionando ahora: la campaña activa que empezó más reciente (a igual inicio, la de Consejo Maker).
+  // Si no hay ninguna activa, la última de Consejo Maker.
+  const esViernes = c => PATRON_CAMPANA.test(c.name || '');
+  const inicio = c => Date.parse(c.start_time || '') || 0;
+  const porReciente = (a, b) => inicio(b) - inicio(a) || (esViernes(b) ? 1 : 0) - (esViernes(a) ? 1 : 0);
+  const c = todas.filter(x => x.effective_status === 'ACTIVE').sort(porReciente)[0] || todas.filter(esViernes).sort(porReciente)[0];
+  if (!c) return { encontrada: false, activas: [], total: todas.length };
   const periodo = await periodoDe(M, c);
   const rango = { time_range: JSON.stringify({ since: diaMX(Date.now()), until: diaMX(Date.now()) }) };
   const ins = await M.graph('/' + c.id + '/insights', { fields: 'impressions,reach,spend,clicks,actions', ...rango }).catch(() => ({ data: [] }));
@@ -67,7 +71,7 @@ async function campana() {
   const cr = ad?.creative || {};
   const video = embedDe(cr.instagram_permalink_url, cr.video_id || cr.object_story_spec?.video_data?.video_id);
   return {
-    encontrada: true, desde: periodo.desde ? new Date(periodo.desde).toISOString() : '', hasta: periodo.hasta ? new Date(periodo.hasta).toISOString() : '', nombre: String(c.name || '').slice(0, 100), activa: c.effective_status === 'ACTIVE', estado: String(c.effective_status || '').toLowerCase(),
+    encontrada: true, esViernes: esViernes(c), desde: periodo.desde ? new Date(periodo.desde).toISOString() : '', hasta: periodo.hasta ? new Date(periodo.hasta).toISOString() : '', nombre: String(c.name || '').slice(0, 100), activa: c.effective_status === 'ACTIVE', estado: String(c.effective_status || '').toLowerCase(),
     reel: video ? { ...video, miniatura: urlSegura(cr.thumbnail_url) || '' } : null,
     visualizaciones: num(i.impressions), alcance: num(i.reach), reproducciones: accion(i.actions, 'video_view'), clics: num(i.clicks),
     mensajes: (i.actions || []).filter(a => /messaging_conversation_started/.test(a.action_type)).reduce((s, a) => s + num(a.value), 0),

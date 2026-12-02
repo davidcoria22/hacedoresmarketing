@@ -62,9 +62,32 @@ test('campana elige la de Consejo Maker, con su reel y sus visualizaciones', asy
   assert.strictEqual(c.reel.embed, 'https://www.instagram.com/reel/XYZ/embed/');
 });
 
-test('si no hay campaña de Consejo Maker lo dice sin fallar', async () => {
-  const { C } = cargar({ meta: { '/act_123/campaigns': { data: [{ id: '1', name: 'Curso 3D', effective_status: 'ACTIVE' }] } } });
-  assert.deepStrictEqual(await C.campana(), { encontrada: false, activas: ['Curso 3D'], total: 1 });
+test('muestra la campaña activa más reciente aunque no sea la de Consejo Maker', async () => {
+  const { C } = cargar({ meta: { '/act_123/campaigns': { data: [
+    { id: '1', name: 'Viernes de Consejo Maker', effective_status: 'PAUSED', start_time: '2026-11-17T10:00:00+0000' },
+    { id: '2', name: 'Curso 3D', effective_status: 'ACTIVE', start_time: '2026-11-25T10:00:00+0000' },
+    { id: '3', name: 'Taller de verano', effective_status: 'ACTIVE', start_time: '2026-12-01T10:00:00+0000' },
+  ] } } });
+  const c = await C.campana();
+  assert.strictEqual(c.nombre, 'Taller de verano');
+  assert.strictEqual(c.esViernes, false);
+});
+
+test('si hay una activa de Consejo Maker y otra de otro tema con el mismo inicio, gana la de Consejo Maker y se marca como Viernes', async () => {
+  const { C } = cargar({ meta: { '/act_123/campaigns': { data: [
+    { id: '1', name: 'Curso 3D', effective_status: 'ACTIVE', start_time: '2026-11-17T10:00:00+0000' },
+    { id: '2', name: 'Viernes de Consejo Maker', effective_status: 'ACTIVE', start_time: '2026-11-17T10:00:00+0000' },
+  ] } } });
+  const c = await C.campana();
+  assert.strictEqual(c.nombre, 'Viernes de Consejo Maker');
+  assert.strictEqual(c.esViernes, true);
+});
+
+test('sin campañas activas muestra la última de Consejo Maker; si tampoco hay, lo dice sin fallar', async () => {
+  let r = cargar({ meta: { '/act_123/campaigns': { data: [{ id: '1', name: 'Viernes de Consejo Maker', effective_status: 'PAUSED', start_time: '2026-11-17T10:00:00+0000' }, { id: '2', name: 'Curso 3D', effective_status: 'PAUSED', start_time: '2026-11-30T10:00:00+0000' }] } } });
+  assert.strictEqual((await r.C.campana()).nombre, 'Viernes de Consejo Maker');
+  r = cargar({ meta: { '/act_123/campaigns': { data: [{ id: '1', name: 'Curso 3D', effective_status: 'PAUSED' }] } } });
+  assert.deepStrictEqual(await r.C.campana(), { encontrada: false, activas: [], total: 1 });
 });
 
 test('resumen: si WooCommerce falla, la campaña y los mensajes se siguen mostrando', async () => {

@@ -1434,23 +1434,24 @@ function pintarVM() {
   let reel;
   if (c && c.reel) reel = '<iframe class="vm-reel" src="' + esc(c.reel.embed) + '" title="Reel que se promociona" loading="lazy" scrolling="no" allowfullscreen referrerpolicy="origin-when-cross-origin"></iframe>' +
     '<a class="vm-enlace" href="' + esc(c.reel.url) + '" target="_blank" rel="noopener">Abrir en ' + (c.reel.red === 'instagram' ? 'Instagram' : 'Facebook') + '</a>';
-  else reel = '<div class="vm-reel vacio neu">' + (c && c.error ? esc(c.error) : c && !c.encontrada ? 'No encontré una campaña de Consejo Maker en Meta (su nombre debe incluir "Consejo Maker" o "Viernes"). ' + (c.activas && c.activas.length ? 'Campañas activas: ' + c.activas.map(esc).join(', ') + '.' : 'No hay campañas activas.') : 'El anuncio no trae un reel que se pueda mostrar.') + '</div>';
+  else reel = '<div class="vm-reel vacio neu">' + (c && c.error ? esc(c.error) : c && !c.encontrada ? 'No hay campañas activas en Meta ni una de Consejo Maker que mostrar.' : 'El anuncio no trae un reel que se pueda mostrar.') + '</div>';
   const cr = $('#vm-reel'), clave = c && c.reel ? c.reel.embed : (c ? 'sin-reel' : '');
   if (cr && cr.dataset.reel !== clave) { cr.dataset.reel = clave; cr.innerHTML = reel; }   // el reel solo se vuelve a cargar si cambia, para que no se reinicie cada minuto
   const campanaOk = c && c.encontrada;
+  const sedes = !campanaOk || c.esViernes !== false;   // las compras de Chapultepec e Interlomas y los mensajes del anuncio solo aplican a Viernes de Consejo Maker
   const falla = x => '<b class="vm-t">' + esc(x.error || 'Sin datos') + '</b>';
   const pop = (titulo, grande, texto, extra) => '<b class="vm-t">' + titulo + '</b><span class="vm-n">' + grande + '</span><span class="vm-d">' + texto + '</span>' + (extra ? '<span class="vm-x">' + extra + '</span>' : '');
   const sede = (n, nombre) => v && !v.error ? pop('Viernes de Consejo Maker ' + nombre, fmt(n), n === 1 ? 'lugar vendido' : 'lugares vendidos', 'Compras en WooCommerce desde el 13 nov') : falla(v || {});
   vmInfo = {
     vistas: campanaOk ? pop('Visualizaciones', fmt(c.visualizaciones), 'veces que se mostró el anuncio hoy', fmt(c.alcance) + ' personas alcanzadas · ' + fmt(c.reproducciones) + ' reproducciones' + (periodo ? '<br>' + periodo : '')) : falla(c || {}),
-    mensajes: campanaOk ? pop('Mensajes iniciados', fmt(c.mensajes), 'conversaciones que empezaron desde el anuncio hoy', (m && !m.error ? fmt(m.total) + ' llegaron hoy al panel' : '') + (periodo ? '<br>' + periodo : '')) : falla(c || {}),
+    mensajes: campanaOk ? pop('Mensajes iniciados', fmt(c.mensajes), 'conversaciones que empezaron desde el anuncio hoy', (sedes && m && !m.error ? fmt(m.total) + ' llegaron hoy al panel' : '') + (periodo ? '<br>' + periodo : '')) : falla(c || {}),
     chapultepec: sede(v && v.chapultepec, 'Chapultepec'),
     interlomas: sede(v && v.interlomas, 'Interlomas'),
   };
   const num = n => (n == null || n === '' ? '' : '<i class="vm-num">' + (n > 999 ? compacto(n) : n) + '</i>');
   const boton = (clave, nombre, n) => '<button type="button" class="vm-ico' + (vmAbierto === clave ? ' activo' : '') + '" data-vm="' + clave + '" aria-label="' + nombre + '"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + VM_ICONOS[clave] + '</svg>' + num(n) + (clave === 'chapultepec' ? '<em>C</em>' : clave === 'interlomas' ? '<em>I</em>' : '') + '</button>';
   cont.innerHTML = boton('vistas', 'Visualizaciones', campanaOk ? c.visualizaciones : null) + boton('mensajes', 'Mensajes iniciados', campanaOk ? c.mensajes : null) +
-    boton('chapultepec', 'Compras Chapultepec', v && !v.error ? v.chapultepec : null) + boton('interlomas', 'Compras Interlomas', v && !v.error ? v.interlomas : null);
+    (sedes ? boton('chapultepec', 'Compras Chapultepec', v && !v.error ? v.chapultepec : null) + boton('interlomas', 'Compras Interlomas', v && !v.error ? v.interlomas : null) : '');
   cont.querySelectorAll('.vm-ico').forEach(b => {
     b.addEventListener('mouseenter', () => { if (!vmAbierto) abrirVMPop(b, false); });
     b.addEventListener('mouseleave', () => { if (!vmAbierto) cerrarVMPop(); });
