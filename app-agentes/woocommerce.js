@@ -49,6 +49,13 @@ async function ventasDe(patron, limite = 8, periodo = {}) {
   return { porProducto, cantidad: compras.reduce((s, c) => s + c.cantidad, 0), total: Math.round(compras.reduce((s, c) => s + c.total, 0) * 100) / 100, ultimas: compras.slice(0, limite) };
 }
 
+// Pedidos pagados desde una fecha (en milisegundos): cuántos y cuánto sumaron
+async function ventasDesde(desde) {
+  const pedidos = await pedidosRecientes();
+  const suyos = pedidos.filter(p => Date.parse(p.date_created_gmt ? p.date_created_gmt + 'Z' : '') >= desde);
+  return { n: suyos.length, total: Math.round(suyos.reduce((s, p) => s + (Number(p.total) || 0), 0) * 100) / 100 };
+}
+
 let cache = { t: 0, v: null };
 // Resumen de ventas
 async function resumen() {
@@ -68,4 +75,4 @@ async function resumen() {
   return cache.v;
 }
 
-module.exports = { resumen, ventasDe, configurado };
+module.exports = { resumen, ventasDe, ventasDesde, configurado };

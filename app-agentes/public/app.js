@@ -1407,6 +1407,8 @@ let vmDatos = null;
 const VM_ICONOS = {
   vistas: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   mensajes: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+  ventas: '<path d="M6 7h12l1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
+  conversaciones: '<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 6a2.5 2.5 0 0 1 0 5M17.5 14a5 5 0 0 1 3.5 6"/>',
   chapultepec: '<path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3z"/><path d="M14 6v12" stroke-dasharray="2 2"/>',
   interlomas: '<path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3z"/><path d="M14 6v12" stroke-dasharray="2 2"/>',
 };
@@ -1427,7 +1429,7 @@ function pintarVM() {
   const cont = $('#vm'), est = $('#vm-estado');
   if (!cont) return;
   if (!vmDatos) { cont.innerHTML = ''; return; }
-  const { campana: c, mensajes: m, compras: v } = vmDatos.error ? { campana: { error: vmDatos.error }, compras: { error: vmDatos.error } } : vmDatos;
+  const { campana: c, mensajes: m, compras: v, ventas: vs, conversaciones: cv } = vmDatos.error ? { campana: { error: vmDatos.error }, compras: { error: vmDatos.error }, ventas: { error: vmDatos.error }, conversaciones: { error: vmDatos.error } } : vmDatos;
   const dd = f => new Date(f).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
   const periodo = c && c.encontrada && c.desde ? (c.hasta ? 'Del ' + dd(c.desde) + ' al ' + dd(c.hasta) : 'Desde el ' + dd(c.desde) + ' · activa') : '';
   est.textContent = c && c.encontrada ? c.nombre : '';
@@ -1442,7 +1444,11 @@ function pintarVM() {
   const falla = x => '<b class="vm-t">' + esc(x.error || 'Sin datos') + '</b>';
   const pop = (titulo, grande, texto, extra) => '<b class="vm-t">' + titulo + '</b><span class="vm-n">' + grande + '</span><span class="vm-d">' + texto + '</span>' + (extra ? '<span class="vm-x">' + extra + '</span>' : '');
   const sede = (n, nombre) => v && !v.error ? pop('Viernes de Consejo Maker ' + nombre, fmt(n), n === 1 ? 'lugar vendido' : 'lugares vendidos', 'Compras en WooCommerce desde el 13 nov') : falla(v || {});
+  const lunes = vmDatos.desde ? 'desde el lunes ' + dd(vmDatos.desde) : 'desde el lunes';
+  const dinero = n => '$' + (n || 0).toLocaleString('es-MX', { maximumFractionDigits: 2 });
   vmInfo = {
+    ventas: vs && !vs.error ? pop('Ventas de la tienda', fmt(vs.n), (vs.n === 1 ? 'venta ' : 'ventas ') + lunes, dinero(vs.total) + ' vendidos en WooCommerce') : falla(vs || {}),
+    conversaciones: cv && !cv.error ? pop('Conversaciones', fmt(cv.total), (cv.total === 1 ? 'persona escribió ' : 'personas escribieron ') + lunes, 'WhatsApp ' + fmt(cv.porRed.whatsapp) + ' · Instagram ' + fmt(cv.porRed.instagram) + ' · Facebook ' + fmt(cv.porRed.facebook)) : falla(cv || {}),
     vistas: campanaOk ? pop('Visualizaciones', fmt(c.visualizaciones), 'veces que se mostró el anuncio hoy', fmt(c.alcance) + ' personas alcanzadas · ' + fmt(c.reproducciones) + ' reproducciones' + (periodo ? '<br>' + periodo : '')) : falla(c || {}),
     mensajes: campanaOk ? pop('Mensajes iniciados', fmt(c.mensajes), 'conversaciones que empezaron desde el anuncio hoy', (sedes && m && !m.error ? fmt(m.total) + ' llegaron hoy al panel' : '') + (periodo ? '<br>' + periodo : '')) : falla(c || {}),
     chapultepec: sede(v && v.chapultepec, 'Chapultepec'),
@@ -1451,6 +1457,7 @@ function pintarVM() {
   const num = n => (n == null || n === '' ? '' : '<i class="vm-num">' + (n > 999 ? compacto(n) : n) + '</i>');
   const boton = (clave, nombre, n) => '<button type="button" class="vm-ico' + (vmAbierto === clave ? ' activo' : '') + '" data-vm="' + clave + '" aria-label="' + nombre + '"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + VM_ICONOS[clave] + '</svg>' + num(n) + (clave === 'chapultepec' ? '<em>C</em>' : clave === 'interlomas' ? '<em>I</em>' : '') + '</button>';
   cont.innerHTML = boton('vistas', 'Visualizaciones', campanaOk ? c.visualizaciones : null) + boton('mensajes', 'Mensajes iniciados', campanaOk ? c.mensajes : null) +
+    boton('ventas', 'Ventas desde el lunes', vs && !vs.error ? vs.n : null) + boton('conversaciones', 'Conversaciones desde el lunes', cv && !cv.error ? cv.total : null) +
     (sedes ? boton('chapultepec', 'Compras Chapultepec', v && !v.error ? v.chapultepec : null) + boton('interlomas', 'Compras Interlomas', v && !v.error ? v.interlomas : null) : '');
   cont.querySelectorAll('.vm-ico').forEach(b => {
     b.addEventListener('mouseenter', () => { if (!vmAbierto) abrirVMPop(b, false); });

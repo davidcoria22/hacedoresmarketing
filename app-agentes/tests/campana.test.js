@@ -214,3 +214,36 @@ test('resumen separa los lugares vendidos de Interlomas y de Chapultepec', async
   assert.strictEqual(r.compras.interlomas, 2);
   assert.strictEqual(r.compras.chapultepec, 2);
 });
+
+test('ventasDesde cuenta los pedidos pagados desde el lunes y suma lo vendido', async () => {
+  const p = (id, gmt, total) => ({ id, date_created: gmt, date_created_gmt: gmt, total, currency: 'MXN', status: 'processing', line_items: [item('Algo', total)] });
+  const { W } = cargar({ pedidos: [p(3, '2026-12-01T16:00:00', '980.00'), p(2, '2026-11-30T07:00:00', '490.00'), p(1, '2026-11-29T20:00:00', '300.00')] });
+  const r = await W.ventasDesde(Date.parse('2026-11-30T00:00:00-06:00'));   // lunes 00:00 en México = 06:00 GMT
+  assert.deepStrictEqual({ n: r.n, total: r.total }, { n: 2, total: 1470 });
+});
+
+test('conversacionesDesde cuenta personas distintas que escribieron desde el lunes, por red', async () => {
+  const { crear } = require('./helpers/supabase-falso.js');
+  process.env.SUPABASE_URL = 'https://abc.supabase.co'; process.env.SUPABASE_SERVICE_KEY = 'k';
+  process.env.DB_MENSAJES = 'supabase'; process.env.DB_PENDIENTES = 'supabase';
+  const f = (seq, extra = {}) => ({ seq, clave: 'k' + seq, fecha: '2026-12-01T10:00:00.000Z', red: 'whatsapp', nombre: 'Ana', telefono: '+52••••5678', tipo: 'text', texto: 'hola', origen: 'directo', respuesta: '', id: 'M' + seq, direccion: 'entrada', contacto: '5215512345678', ref: 'aaaaaaaaaaaa', media: null, autor: '', ...extra });
+  const sb = crear({ mensajes: [
+    f(1), f(2),   // la misma persona escribe dos veces: cuenta una
+    f(3, { contacto: '5215599990000' }),
+    f(4, { red: 'instagram', contacto: '1784140001' }),
+    f(5, { red: 'facebook', contacto: '555', fecha: '2026-11-20T10:00:00.000Z' }),   // antes del lunes
+  ], pendientes: [] }, { mensajes: 'seq' });
+  global.fetch = sb.fetch;
+  const rutaServer = require.resolve('../server.js');
+  require.cache[rutaServer] = { id: rutaServer, filename: rutaServer, loaded: true, exports: { ayudas: {} } };
+  for (const m of ['../db.js', '../pendientes.js', '../mensajes.js', '../campana.js']) delete require.cache[require.resolve(m)];
+  const r = await require('../campana.js').conversacionesDesde(Date.parse('2026-11-30T00:00:00-06:00'));
+  assert.deepStrictEqual(r, { total: 3, porRed: { whatsapp: 2, instagram: 1, facebook: 0 } });
+});
+
+test('resumen incluye las ventas y las conversaciones desde el lunes', async () => {
+  const { C } = cargar({ pedidos: [] });
+  const r = await C.resumen();
+  assert.ok('ventas' in r && 'conversaciones' in r);
+  assert.strictEqual(r.desde, '2026-11-30T06:00:00.000Z');
+});

@@ -4,6 +4,7 @@
 const ID_ANUNCIO = 'anuncio:viernes-de-consejo-maker';   // así marca whatsapp.js los mensajes de ese anuncio (origen)
 const PATRON = /consejo maker/i;                       // productos de la tienda
 const COMPRAS_DESDE = Date.parse('2026-11-13T00:00:00-06:00');   // las compras se cuentan desde el 13 de noviembre (hora de México)
+const DESDE_LUNES = Date.parse('2026-11-30T00:00:00-06:00');   // las ventas y las conversaciones de la tarjeta se cuentan desde este lunes (hora de México)
 const PATRON_CAMPANA = /consejo\s*maker|viernes/i;     // nombre de la campaña en Meta
 
 const diaMX = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date(ms));
@@ -107,19 +108,33 @@ async function mensajesDelAnuncio(periodo = {}) {
   };
 }
 
+// Personas distintas que escribieron (WhatsApp, Instagram y Facebook) desde una fecha, en total y por red
+async function conversacionesDesde(desde) {
+  const todos = await require('./mensajes.js').leerMensajes(800, '', false);
+  const vistas = new Map();
+  for (const m of todos) {
+    if (!(Date.parse(m.fecha) >= desde)) continue;
+    const k = m.red + '|' + (m.ref || m.telefono || m.nombre);
+    if (!vistas.has(k)) vistas.set(k, m.red);
+  }
+  const porRed = { whatsapp: 0, instagram: 0, facebook: 0 };
+  for (const red of vistas.values()) if (red in porRed) porRed[red]++;
+  return { total: porRed.whatsapp + porRed.instagram + porRed.facebook, porRed };
+}
+
 const quitar = r => (r.status === 'fulfilled' ? r.value : { error: String(r.reason?.message || r.reason).slice(0, 300) });
 async function resumen() {
   const W = require('./woocommerce.js');
   const [c] = await Promise.allSettled([campana()]);
   const k = quitar(c), periodo = { desde: Math.max(inicioDeHoy(), k.desde ? Date.parse(k.desde) : 0), hasta: k.hasta ? Date.parse(k.hasta) : 0 };   // mensajes solo de hoy (y solo mientras estuvo activa)
-  const [m, v] = await Promise.allSettled([mensajesDelAnuncio(periodo), W.ventasDe(PATRON, 8, { desde: COMPRAS_DESDE })]);
+  const [m, v, ve, cv] = await Promise.allSettled([mensajesDelAnuncio(periodo), W.ventasDe(PATRON, 8, { desde: COMPRAS_DESDE }), W.ventasDesde(DESDE_LUNES), conversacionesDesde(DESDE_LUNES)]);
   const compras = quitar(v);
   if (!compras.error) {   // cantidad de lugares por sede: Interlomas tiene su producto; el otro es Chapultepec
     const sede = re => Object.entries(compras.porProducto || {}).filter(([n]) => re.test(n)).reduce((s, [, q]) => s + q, 0);
     compras.interlomas = sede(/interlomas/i);
     compras.chapultepec = compras.cantidad - compras.interlomas;
   }
-  return { campana: k, mensajes: quitar(m), compras, actualizado: new Date().toISOString() };
+  return { campana: k, mensajes: quitar(m), compras, ventas: quitar(ve), conversaciones: quitar(cv), desde: new Date(DESDE_LUNES).toISOString(), actualizado: new Date().toISOString() };
 }
 
-module.exports = { resumen, campana, mensajesDelAnuncio, embedDe, ID_ANUNCIO, inicioDeHoy };
+module.exports = { resumen, campana, mensajesDelAnuncio, conversacionesDesde, embedDe, ID_ANUNCIO, inicioDeHoy };
