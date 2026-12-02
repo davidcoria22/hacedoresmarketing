@@ -62,6 +62,31 @@ test('campana elige la de Consejo Maker, con su reel y sus visualizaciones', asy
   assert.strictEqual(c.reel.embed, 'https://www.instagram.com/reel/XYZ/embed/');
 });
 
+test('muestra el anuncio que está activo ahora (el más reciente de la cuenta) con su reel', async () => {
+  const cr = url => ({ instagram_permalink_url: url });
+  const { C } = cargar({ meta: {
+    '/act_123/ads': { data: [
+      { id: 'a1', name: 'Viernes', effective_status: 'ACTIVE', created_time: '2026-11-17T10:00:00+0000', campaign_id: '1', campaign: { id: '1', name: 'Viernes de Consejo Maker', effective_status: 'ACTIVE', start_time: '2026-11-17T10:00:00+0000' }, creative: cr('https://www.instagram.com/reel/VIEJO/') },
+      { id: 'a2', name: 'Taller', effective_status: 'ACTIVE', created_time: '2026-12-01T10:00:00+0000', campaign_id: '9', campaign: { id: '9', name: 'Taller de verano', effective_status: 'ACTIVE', start_time: '2026-12-01T10:00:00+0000' }, creative: cr('https://www.instagram.com/reel/NUEVO/') },
+    ] },
+    '/9/insights': { data: [{ impressions: '321', reach: '300', actions: [] }] },
+  } });
+  const c = await C.campana();
+  assert.strictEqual(c.nombre, 'Taller de verano');
+  assert.strictEqual(c.esViernes, false);
+  assert.strictEqual(c.reel.embed, 'https://www.instagram.com/reel/NUEVO/embed/');
+  assert.strictEqual(c.visualizaciones, 321);
+});
+
+test('si el anuncio no trae enlace de Instagram se usa la publicación de Facebook en la que salió', async () => {
+  const { C } = cargar({ meta: { '/act_123/ads': { data: [
+    { id: 'a2', name: 'Taller', effective_status: 'ACTIVE', created_time: '2026-12-01T10:00:00+0000', campaign_id: '9', campaign: { id: '9', name: 'Taller', effective_status: 'ACTIVE' }, creative: { effective_object_story_id: '11111_22222' } },
+  ] } } });
+  const c = await C.campana();
+  assert.strictEqual(c.reel.red, 'facebook');
+  assert.match(decodeURIComponent(c.reel.embed), /facebook\.com\/plugins\/post\.php.*href=https:\/\/www\.facebook\.com\/111\/posts\/222/);
+});
+
 test('muestra la campaña activa más reciente aunque no sea la de Consejo Maker', async () => {
   const { C } = cargar({ meta: { '/act_123/campaigns': { data: [
     { id: '1', name: 'Viernes de Consejo Maker', effective_status: 'PAUSED', start_time: '2026-11-17T10:00:00+0000' },

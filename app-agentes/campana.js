@@ -14,12 +14,18 @@ const num = v => Number(v) || 0;
 const accion = (acciones, tipo) => (acciones || []).filter(a => a.action_type === tipo).reduce((s, a) => s + num(a.value), 0);
 // Solo se incrustan páginas de Instagram o Facebook
 const urlSegura = u => { try { const x = new URL(String(u || '')); return x.protocol === 'https:' && /(^|\.)(instagram|facebook)\.com$/.test(x.hostname) ? x.href : ''; } catch { return ''; } };
-const embedDe = (igUrl, videoId) => {
+const CAMPOS_ANUNCIO = 'name,effective_status,creative{instagram_permalink_url,thumbnail_url,video_id,object_story_spec,effective_object_story_id}';
+const embedDe = (igUrl, videoId, historiaFb) => {
   const ig = urlSegura(igUrl);
   if (ig) return { red: 'instagram', url: ig, embed: ig.replace(/[?#].*$/, '').replace(/\/?$/, '/') + 'embed/' };
   if (/^\d{5,25}$/.test(String(videoId || ''))) {
     const v = 'https://www.facebook.com/watch/?v=' + videoId;
     return { red: 'facebook', url: v, embed: 'https://www.facebook.com/plugins/video.php?show_text=false&href=' + encodeURIComponent(v) };
+  }
+  const h = String(historiaFb || '').match(/^(\d{5,25})_(\d{5,25})$/);   // publicación de Facebook donde salió el anuncio (página_publicación)
+  if (h) {
+    const p = 'https://www.facebook.com/' + h[1] + '/posts/' + h[2];
+    return { red: 'facebook', url: p, embed: 'https://www.facebook.com/plugins/post.php?show_text=false&href=' + encodeURIComponent(p) };
   }
   return null;
 };
@@ -59,17 +65,27 @@ async function campana() {
   const esViernes = c => PATRON_CAMPANA.test(c.name || '');
   const inicio = c => Date.parse(c.start_time || '') || 0;
   const porReciente = (a, b) => inicio(b) - inicio(a) || (esViernes(b) ? 1 : 0) - (esViernes(a) ? 1 : 0);
-  const c = todas.filter(x => x.effective_status === 'ACTIVE').sort(porReciente)[0] || todas.filter(esViernes).sort(porReciente)[0];
+  // Primero se busca el anuncio que está corriendo ahora en toda la cuenta (el más reciente); si no hay, se usa la lógica de campañas
+  let anuncioActivo = null;
+  try {
+    const act = await M.graph('/' + M.cuentaId() + '/ads', { fields: CAMPOS_ANUNCIO + ',created_time,campaign{name,effective_status,start_time,stop_time,updated_time}', effective_status: JSON.stringify(['ACTIVE']), limit: '50' });
+    const creado = a => Date.parse(a.created_time || '') || 0;
+    anuncioActivo = (act.data || []).filter(a => a.campaign && a.campaign.id).sort((a, b) => creado(b) - creado(a) || (esViernes(b.campaign) ? 1 : 0) - (esViernes(a.campaign) ? 1 : 0))[0] || null;
+  } catch { /* se usan las campañas */ }
+  const c = anuncioActivo ? anuncioActivo.campaign : todas.filter(x => x.effective_status === 'ACTIVE').sort(porReciente)[0] || todas.filter(esViernes).sort(porReciente)[0];
   if (!c) return { encontrada: false, activas: [], total: todas.length };
   const periodo = await periodoDe(M, c);
   const rango = { time_range: JSON.stringify({ since: diaMX(Date.now()), until: diaMX(Date.now()) }) };
   const ins = await M.graph('/' + c.id + '/insights', { fields: 'impressions,reach,spend,clicks,actions', ...rango }).catch(() => ({ data: [] }));
   const i = (ins.data || [])[0] || {};
-  const ads = await M.graph('/' + c.id + '/ads', { fields: 'name,effective_status,creative{instagram_permalink_url,thumbnail_url,video_id,object_story_spec}', limit: '10' }).catch(() => ({ data: [] }));
-  const lista = ads.data || [];
-  const ad = lista.find(a => a.effective_status === 'ACTIVE') || lista[0];
+  let ad = anuncioActivo;
+  if (!ad) {
+    const ads = await M.graph('/' + c.id + '/ads', { fields: CAMPOS_ANUNCIO, limit: '10' }).catch(() => ({ data: [] }));
+    const lista = ads.data || [];
+    ad = lista.find(a => a.effective_status === 'ACTIVE') || lista[0];
+  }
   const cr = ad?.creative || {};
-  const video = embedDe(cr.instagram_permalink_url, cr.video_id || cr.object_story_spec?.video_data?.video_id);
+  const video = embedDe(cr.instagram_permalink_url, cr.video_id || cr.object_story_spec?.video_data?.video_id, cr.effective_object_story_id);
   return {
     encontrada: true, esViernes: esViernes(c), desde: periodo.desde ? new Date(periodo.desde).toISOString() : '', hasta: periodo.hasta ? new Date(periodo.hasta).toISOString() : '', nombre: String(c.name || '').slice(0, 100), activa: c.effective_status === 'ACTIVE', estado: String(c.effective_status || '').toLowerCase(),
     reel: video ? { ...video, miniatura: urlSegura(cr.thumbnail_url) || '' } : null,
