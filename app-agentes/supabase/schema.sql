@@ -66,6 +66,18 @@ create index if not exists mensajes_fecha on mensajes (fecha);
 create index if not exists mensajes_ref on mensajes (ref);
 create index if not exists mensajes_contacto on mensajes (contacto);
 
+create table if not exists automatizaciones (
+  id text primary key,
+  datos jsonb not null default '{}'::jsonb,
+  actualizado timestamptz not null default now()
+);
+
+create table if not exists auto_envios (
+  id text primary key,
+  datos jsonb not null default '{}'::jsonb,
+  actualizado timestamptz not null default now()
+);
+
 -- Permisos: solo la llave del servidor (service_role) puede usar las tablas; la llave pública y los usuarios no.
 revoke all on all tables in schema public from anon, authenticated;
 revoke all on all sequences in schema public from anon, authenticated;
@@ -78,3 +90,5 @@ alter table roles enable row level security;
 alter table anuncios enable row level security;
 alter table pendientes enable row level security;
 alter table mensajes enable row level security;
+alter table automatizaciones enable row level security;
+alter table auto_envios enable row level security;

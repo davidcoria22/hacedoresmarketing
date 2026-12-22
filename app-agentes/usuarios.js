@@ -9,6 +9,8 @@ const PERMISOS = [
   { id: 'ver_mensajes', texto: 'Ver Mensajes', grupo: 'Secciones' },
   { id: 'ver_redes', texto: 'Ver Redes', grupo: 'Secciones' },
   { id: 'ver_agentes', texto: 'Ver Agentes', grupo: 'Secciones' },
+  { id: 'ver_automatizaciones', texto: 'Ver Automatizaciones', grupo: 'Secciones' },
+  { id: 'automatizaciones_editar', texto: 'Crear, encender y apagar automatizaciones', grupo: 'Automatizaciones' },
   { id: 'responder', texto: 'Responder mensajes de WhatsApp', grupo: 'Mensajes' },
   { id: 'anuncios_ver', texto: 'Ver los anuncios de Meta', grupo: 'Anuncios' },
   { id: 'anuncios_mensajes', texto: 'Editar los mensajes automáticos de cada anuncio', grupo: 'Anuncios' },
@@ -21,7 +23,7 @@ const IDS = PERMISOS.map(p => p.id);
 const ROLES_BASE = [
   { nombre: 'Administrador', descripcion: 'Puede hacer todo, incluida la administración de usuarios.', permisos: IDS, fijo: true },
   { nombre: 'Atención al cliente', descripcion: 'Ve Inicio y Mensajes y contesta WhatsApp.', permisos: ['ver_inicio', 'ver_mensajes', 'responder'] },
-  { nombre: 'Marketing', descripcion: 'Ve todo y maneja los anuncios; no cambia usuarios.', permisos: ['ver_inicio', 'ver_mensajes', 'ver_redes', 'ver_agentes', 'anuncios_ver', 'anuncios_mensajes', 'anuncios_control', 'anuncios_crear'] },
+  { nombre: 'Marketing', descripcion: 'Ve todo y maneja los anuncios; no cambia usuarios.', permisos: ['ver_inicio', 'ver_mensajes', 'ver_redes', 'ver_automatizaciones', 'automatizaciones_editar', 'ver_agentes', 'anuncios_ver', 'anuncios_mensajes', 'anuncios_control', 'anuncios_crear'] },
   { nombre: 'Solo lectura', descripcion: 'Ve todo, no cambia nada.', permisos: ['ver_inicio', 'ver_mensajes', 'ver_redes', 'ver_agentes', 'anuncios_ver'] },
 ];
 

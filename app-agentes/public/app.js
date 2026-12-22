@@ -1,9 +1,9 @@
 // Permisos de quien entró (los manda /api/yo según su rol). null = todo permitido (modo local o con contraseña)
 let permisosYo = null, rolYo = '', miEmail = '';
 const puede = p => !permisosYo || permisosYo.has(p);
-const PERM_VISTA = { inicio: 'ver_inicio', mensajes: 'ver_mensajes', redes: 'ver_redes', agentes: 'ver_agentes', usuarios: 'usuarios' };
+const PERM_VISTA = { inicio: 'ver_inicio', mensajes: 'ver_mensajes', redes: 'ver_redes', automatizaciones: 'ver_automatizaciones', agentes: 'ver_agentes', usuarios: 'usuarios' };
 const vistaPermitida = v => puede(PERM_VISTA[v] || 'ver_inicio');
-const primeraVista = () => ['inicio', 'mensajes', 'redes', 'agentes', 'usuarios'].find(vistaPermitida) || 'inicio';
+const primeraVista = () => ['inicio', 'mensajes', 'redes', 'automatizaciones', 'agentes', 'usuarios'].find(vistaPermitida) || 'inicio';
 const puedeAjustarAgente = id => puede('ajustes_agentes') || (id === 'whatsapp' && (puede('anuncios_ver') || puede('anuncios_mensajes')));
 function aplicarPermisos() {   // esconde del menú lo que su rol no puede ver
   document.querySelectorAll('.menu button[data-vista]').forEach(b => { b.hidden = !vistaPermitida(b.dataset.vista); });
@@ -85,6 +85,7 @@ function irA(vista) {
   if (vista === 'mensajes') { pintarColumnas(); pintarConversacion(); cargarMensajes(); }
   mapaSegunVista(vista);
   if (vista === 'usuarios') pintarUsuarios();
+  if (vista === 'automatizaciones' && window.Automatizaciones) Automatizaciones.abrir();
 }
 document.querySelectorAll('.menu button').forEach(b => b.addEventListener('click', () => irA(b.dataset.vista)));
 // Mapa 2D de la sección Agentes: al entrar, los agentes se meten al mapa; al salir, vuelven a caminar por la página

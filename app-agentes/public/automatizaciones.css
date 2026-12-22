@@ -1,0 +1,55 @@
+/* Sección Automatizaciones */
+#auto-cuerpo { margin-top: 14px; }
+.au-barra, .au-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.au-barra > .au-btn.principal, .au-acciones { margin-left: auto; }
+.au-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.au-btn { border: 0; border-radius: 999px; padding: 8px 16px; background: var(--vidrio); font-size: 13px; cursor: pointer; }
+.au-btn:hover { background: #fff; }
+.au-btn.principal { background: var(--oscuro); color: #fff; }
+.au-btn.principal:hover { background: var(--rosa); }
+.au-btn.peligro { color: #C23A2C; }
+#auto-cuerpo input:not([type=checkbox]):not([type=radio]), #auto-cuerpo select, #auto-cuerpo textarea { font: inherit; font-size: 14px; color: var(--texto); background: #fff; border: 1px solid var(--linea); border-radius: 14px; padding: 9px 12px; min-width: 0; }
+.au-filtros input { flex: 1 1 220px; }
+.au-tabla { padding: 8px; }
+.au-fila { display: grid; grid-template-columns: 78px minmax(0, 1fr) 90px 70px 100px; gap: 10px; align-items: center; width: 100%; text-align: left; border: 0; background: none; border-radius: 18px; padding: 12px 10px; font-size: 14px; }
+button.au-fila { cursor: pointer; }
+button.au-fila:hover { background: #fff; }
+.au-enc { color: var(--suave); font-size: 12px; padding-block: 6px; }
+.au-nombre { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.au-nombre b { font-weight: 400; font-size: 15px; }
+.au-nombre small { color: var(--suave); font-size: 12px; }
+.au-nombre img { width: 18px; height: 18px; object-fit: cover; border-radius: 4px; vertical-align: -4px; }
+.au-chip { font-style: normal; background: var(--rosa-suave); border-radius: 999px; padding: 1px 8px; margin-left: 4px; color: var(--texto); }
+.au-badge { justify-self: start; font-size: 11px; border-radius: 6px; padding: 3px 8px; background: rgba(0, 0, 0, .08); color: var(--suave); }
+.au-badge.live { background: var(--rosa); color: #fff; }
+.au-nada { padding: 14px 10px; }
+.au-basico { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.au-basico h3, .au-vacio h3 { margin: 0 0 4px; font-size: 16px; font-weight: 400; }
+.au-titulo { flex: 1 1 220px; }
+.au-error { min-height: 18px; margin: 0 0 8px; font-size: 13px; color: #C23A2C; }
+.au-error.bien { color: var(--bien); }
+.au-metricas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 14px; }
+.au-metricas strong { display: block; font-size: 30px; font-weight: 400; }
+.au-editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 14px; align-items: start; }
+.au-pasos h3 { font-size: 17px; font-weight: 400; margin: 18px 0 8px; }
+.au-pasos h3:first-child { margin-top: 0; }
+.au-bloque { background: rgba(255, 255, 255, .7); border-radius: 18px; padding: 12px 14px; margin-bottom: 8px; font-size: 14px; }
+.au-campo { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; font-size: 12px; color: var(--suave); }
+.au-campo textarea { resize: vertical; }
+.au-switch { display: flex; gap: 8px; align-items: center; padding: 3px 0; cursor: pointer; }
+.au-switch input { accent-color: var(--rosa); flex: none; }
+.au-medios { display: flex; gap: 8px; overflow-x: auto; padding: 8px 2px; }
+.au-medio { flex: none; width: 64px; height: 108px; border: 3px solid transparent; border-radius: 12px; padding: 0; overflow: hidden; background: #ddd; font-size: 10px; cursor: pointer; }
+.au-medio.activo { border-color: var(--rosa); }
+.au-medio img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.au-previa { position: sticky; top: 14px; }
+.au-bur { width: fit-content; max-width: 85%; background: #fff; border-radius: 18px 18px 18px 4px; padding: 10px 12px; margin-bottom: 8px; font-size: 13px; overflow-wrap: anywhere; }
+.au-bur span { display: block; margin-top: 8px; text-align: center; background: var(--fondo); border-radius: 10px; padding: 6px 10px; }
+.au-bur.yo { margin-left: auto; background: var(--oscuro); color: #fff; border-radius: 18px 18px 4px 18px; }
+@media (max-width: 900px) {
+  .au-editor { grid-template-columns: 1fr; }
+  .au-previa { position: static; }
+  .au-fila { grid-template-columns: 70px minmax(0, 1fr) 40px 50px; }
+  .au-fila > :nth-child(5) { display: none; }
+}
+@media (max-width: 900px) { .au-enc { display: none !important; } }

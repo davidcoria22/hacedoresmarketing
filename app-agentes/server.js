@@ -356,6 +356,11 @@ const manejar = async (req, res) => {
   try {
     if (await require('./whatsapp.js').manejarWhatsApp(req, res, url)) return;
     if (await require('./meta-mensajes.js').manejarMeta(req, res, url)) return;
+    if (req.method === 'GET' && url.pathname === '/api/ir') {   // botón de enlace de una automatización: cuenta el clic y redirige (público: lo abre quien recibió el mensaje)
+      const destino = await require('./automatizaciones.js').registrarClic(url.searchParams.get('e'));
+      if (!destino) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Este enlace ya no está disponible.'); }
+      res.writeHead(302, { Location: destino, 'Referrer-Policy': 'no-referrer' }); return res.end();
+    }
     // ---- contraseña y mensajes de clientes (sección privada) ----
     const auth = require('./auth.js');
     if (await require('./google-login.js').manejarGoogle(req, res, url, { modoPublico: MODO_PUBLICO })) return;
@@ -516,6 +521,26 @@ const manejar = async (req, res) => {
         }
         return enviarJSON(res, 405, { error: 'Método no permitido' });
       } catch (e) { return enviarJSON(res, 502, { error: 'No se pudo completar: ' + e.message }); }
+    }
+    if (url.pathname === '/api/automatizaciones' || url.pathname === '/api/automatizaciones/publicaciones') {   // respuestas automáticas de Instagram
+      if (!puede('ver_automatizaciones')) return niega();
+      if (MODO_PUBLICO && !auth.sesionValida(req)) return enviarJSON(res, 401, { requiereLogin: true, error: 'Entra con tu cuenta.' });
+      const Au = require('./automatizaciones.js');
+      try {
+        if (url.pathname.endsWith('/publicaciones')) {
+          const env = leerEnv(path.join(RUTA_SEGUIDORES, 'credenciales.env'));
+          const r = await graph(encodeURIComponent(env.INSTAGRAM_USER_ID || '') + '/media?limit=30&fields=id,caption,media_type,media_url,thumbnail_url', env);
+          return enviarJSON(res, 200, { publicaciones: (r.data || []).map(m => ({ id: m.id, texto: String(m.caption || '').slice(0, 120), imagen: m.thumbnail_url || m.media_url || '' })) });
+        }
+        if (req.method === 'GET') return enviarJSON(res, 200, { automatizaciones: await Au.listar() });
+        if (req.method !== 'POST') return enviarJSON(res, 405, { error: 'Método no permitido' });
+        if (!puede('automatizaciones_editar')) return niega();
+        if (req.headers['x-panel'] !== '1') return enviarJSON(res, 403, { error: 'Solicitud no válida.' });
+        const c = await leerCuerpo(req);
+        const r = c.accion === 'activar' ? await Au.activar(c.id, true) : c.accion === 'detener' ? await Au.activar(c.id, false)
+          : c.accion === 'eliminar' ? await Au.eliminar(c.id) : c.accion === 'restaurar' ? await Au.restaurar(c.id) : await Au.guardar(c.datos || {});
+        return enviarJSON(res, r.ok ? 200 : 400, r.ok ? r : { error: r.error });
+      } catch (e) { return enviarJSON(res, 502, { error: e.message }); }
     }
     const usaIA = !MODO_PUBLICO && !!process.env.ANTHROPIC_API_KEY;   // en línea nunca se gasta la clave de IA
     if (req.method === 'GET' && url.pathname === '/api/viernes-maker') {   // campaña Viernes de Consejo Maker: reel, visualizaciones, mensajes y compras

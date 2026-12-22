@@ -56,7 +56,7 @@ const textoDe = m => String(m.text || '');
 // Archivos que llegan: solo se aceptan direcciones https de Meta (o de nuestro almacén)
 const HOST_OK = /(^|\.)(fbcdn\.net|cdninstagram\.com|facebook\.com|instagram\.com|fbsbx\.com|supabase\.co)$/i;
 const urlOk = u => { try { const x = new URL(String(u || '')); return x.protocol === 'https:' && HOST_OK.test(x.hostname) ? x.href : ''; } catch { return ''; } };
-const NOMBRE_ENLACE = { ig_reel: 'Reel', reel: 'Reel', share: 'Publicación', ig_post: 'Publicación', story_mention: 'Mención en historia', story: 'Historia' };
+const NOMBRE_ENLACE = { ig_reel: 'Reel', reel: 'Reel', share: 'Publicación', ig_post: 'Publicación', story_mention: 'Mención en historia', template: 'Mensaje automático con botón', story: 'Historia' };
 // { t: 'image' | 'video' | 'audio' | 'file' | 'enlace', u: dirección, n: nombre } o null si no trae nada
 function adjuntoDe(m) {
   const a = (m.attachments || [])[0]; if (!a) return null;
@@ -215,8 +215,17 @@ async function manejarMeta(req, res, url) {
   const red = datos.object === 'instagram' ? 'instagram' : datos.object === 'page' ? 'facebook' : '';
   if (!red) return fin(200), true;
 
-  const registros = [];
+  if (!process.env.PANEL_URL && req.headers.host) process.env.PANEL_URL = 'https://' + req.headers.host;   // para armar el botón del enlace (cuenta los clics)
+  const registros = [], automaticos = [];
+  const Auto = require('./automatizaciones.js');
   for (const e of datos.entry || []) {
+    if (red === 'instagram') {
+      for (const c of (e.changes || []).filter(c => c.field === 'comments')) {
+        const v = c.value || {};
+        automaticos.push(() => Auto.alComentar({ id: v.id, texto: v.text || '', de: v.from?.id || '', usuario: v.from?.username || '', media: v.media?.id || '', cuenta: e.id }));
+      }
+      for (const ev of e.messaging || []) if (ev.postback) automaticos.push(() => Auto.alTocarBoton({ de: ev.sender?.id, payload: ev.postback.payload }));
+    }
     // Formato clásico (messaging[]) y formato nuevo (changes[] con campo "messages")
     const eventos = [...(e.messaging || []), ...(e.changes || []).filter(c => c.field === 'messages').map(c => c.value)];
     for (const ev of eventos) {
@@ -228,6 +237,7 @@ async function manejarMeta(req, res, url) {
         continue;
       }
       const de = ev.sender?.id || ''; if (!de) continue;
+      if (red === 'instagram') automaticos.push(() => Auto.alEscribir({ id: m.mid, de, texto: textoDe(m), historia: (m.attachments || [])[0]?.type === 'story_mention' }));
       const adj = await guardarAdjunto(adjuntoDe(m));
       registros.push({ id: m.mid || '', red, nombre: await perfil(de, red, m.mid), numero: de, tipo: adj ? adj.t : 'text', texto: textoDe(m), media: adj ? JSON.stringify(adj) : '', origen: 'directo', respuesta: 'ninguna' });
     }
@@ -235,6 +245,9 @@ async function manejarMeta(req, res, url) {
   if (registros.length) {
     try { await require('./mensajes.js').guardarMensajes(registros); }
     catch (err) { console.error('meta: no se pudo guardar:', err.message); }
+  }
+  for (const tarea of automaticos) {   // una que falle no detiene a las demás
+    try { await tarea(); } catch (err) { console.error('automatizaciones:', err.message); }
   }
   return fin(200, 'ok'), true;
 }

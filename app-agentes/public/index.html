@@ -7,6 +7,7 @@
   <link rel="icon" type="image/jpeg" href="icono-hacedores.jpg">
   <link rel="apple-touch-icon" href="icono-hacedores.jpg">
   <link rel="stylesheet" href="styles.css?v=rosa41">
+  <link rel="stylesheet" href="automatizaciones.css?v=rosa41">
   <script>document.documentElement.classList.add('verificando')</script>
 </head>
 <body data-vista="inicio">
@@ -22,6 +23,7 @@
         <button class="activo" data-vista="inicio"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5h-6v5H5a1 1 0 0 1-1-1z"/></svg><span>Inicio</span></button>
         <button data-vista="mensajes"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg><span>Mensajes</span><i class="aviso-nav" id="aviso-mensajes" hidden></i></button>
         <button data-vista="redes"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 4a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM5.5 15a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM18.5 15a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM11 9l-4.3 6M13 9l4.3 6"/></svg><span>Redes</span></button>
+        <button data-vista="automatizaciones"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M13 3 5 13.5h5.5L11 21l8-10.5h-5.5z"/></svg><span>Automatizaciones</span></button>
         <button data-vista="agentes"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 4h6M12 4v3M6 7h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM9.5 12v1.5M14.5 12v1.5M9 16.5h6"/></svg><span>Agentes</span></button>
         <button data-vista="usuarios" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-3A3.5 3.5 0 0 0 6 17.5V19M11 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 19v-1a3 3 0 0 0-2-2.8M15.5 5.2a3 3 0 0 1 0 5.6"/></svg><span>Usuarios</span></button>
       </nav>
@@ -101,6 +103,12 @@
       </div>
     </main>
 
+    <!-- AUTOMATIZACIONES -->
+    <main class="vista" id="vista-automatizaciones" hidden>
+      <h1 class="saludo">Automatizaciones</h1>
+      <div id="auto-cuerpo"></div>
+    </main>
+
     <!-- AGENTES -->
     <main class="vista" id="vista-agentes" hidden>
       <h1 class="saludo titulo-eng">Agentes <button type="button" class="btn-engrane" id="btn-ajuste-masc" aria-label="Ajustes de los agentes: tamaño y cuáles se ven" aria-expanded="false" title="Tamaño y visibilidad de los agentes"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM19.4 13.5a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V19a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H5a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h0a1.6 1.6 0 0 0 1-1.5V5a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v0a1.6 1.6 0 0 0 1.5 1H19a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg></button></h1>
@@ -138,6 +146,7 @@
 
   <script src="mapa2d.js?v=rosa41"></script>
   <script src="mascotas.js?v=rosa41"></script>
+  <script src="automatizaciones.js?v=rosa41"></script>
   <script src="app.js?v=rosa41"></script>
 </body>
 </html>

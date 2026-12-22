@@ -172,6 +172,7 @@ async function manejarWhatsApp(req, res, url) {
     const recibida = String(req.headers['x-cron-key'] || '');
     const a = Buffer.from(clave), b = Buffer.from(recibida);
     if (!clave || a.length !== b.length || !crypto.timingSafeEqual(a, b)) return fin(403, 'No autorizado'), true;
+    try { await require('./automatizaciones.js').procesarSeguimientos(); } catch (e) { console.error('automatizaciones (recordatorios):', e.message); }
     if (!process.env.WHATSAPP_TOKEN || !process.env.WHATSAPP_PHONE_ID) return fin(500, 'Faltan credenciales de WhatsApp'), true;
     try {
       const r = await require('./pendientes.js').procesar(async (n, tipo, id, anuncio) => {
