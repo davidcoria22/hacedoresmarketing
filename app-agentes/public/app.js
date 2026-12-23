@@ -7,6 +7,7 @@ const primeraVista = () => ['inicio', 'mensajes', 'redes', 'automatizaciones', '
 const puedeAjustarAgente = id => puede('ajustes_agentes') || (id === 'whatsapp' && (puede('anuncios_ver') || puede('anuncios_mensajes')));
 function aplicarPermisos() {   // esconde del menú lo que su rol no puede ver
   document.querySelectorAll('.menu button[data-vista]').forEach(b => { b.hidden = !vistaPermitida(b.dataset.vista); });
+  $('#grupo-redes').hidden = !vistaPermitida('redes') && !vistaPermitida('automatizaciones');
   if (!vistaPermitida(document.body.dataset.vista || 'inicio')) irA(primeraVista());
   if (typeof pintarAgentesPanel === 'function' && agentes && agentes.length) pintarAgentesPanel();
 }
@@ -71,6 +72,12 @@ function trabajaHoy(a) { return !!(a.ultimo && a.ultimo.fecha === hoyTexto()); }
 const COLORES = ['#5E8C61', '#E08A4B', '#5E7FB0', '#C4553D', '#8A6FB0', '#3E8C8C'];
 
 // ---------- menú: una sección a la vez ----------
+let subRedes = 'grafica';   // parte de Redes que se está viendo: grafica | reel
+try { if (localStorage.getItem('subRedes') === 'reel') subRedes = 'reel'; } catch { /* sin almacenamiento */ }
+function abrirGrupoRedes(si) {
+  document.querySelector('#sub-redes').hidden = !si;
+  document.querySelector('#menu-redes').setAttribute('aria-expanded', String(si));
+}
 function irA(vista) {
   if (!vistaPermitida(vista)) vista = primeraVista();
   const previa = document.body.dataset.vista;
@@ -78,7 +85,11 @@ function irA(vista) {
   if (previa === 'mensajes' && vista !== 'mensajes') { convActiva = ''; const ap = document.querySelector('.msg-app'); if (ap) ap.classList.remove('con-chat'); }   // al salir de Mensajes no queda una conversación abierta
   if (vista === 'mensajes') $('#modal-conv').hidden = true;   // si venías de una ventana emergente en Inicio, ahora se ve en el panel
   document.querySelectorAll('.vista').forEach(v => { v.hidden = v.id !== 'vista-' + vista; });
-  document.querySelectorAll('.menu button').forEach(b => b.classList.toggle('activo', b.dataset.vista === vista));
+  document.querySelectorAll('.menu button[data-vista]').forEach(b => b.classList.toggle('activo', b.dataset.vista === vista && (!b.dataset.sub || b.dataset.sub === subRedes)));
+  $('#vista-redes').dataset.sub = subRedes;
+  const enGrupo = vista === 'redes' || vista === 'automatizaciones';
+  $('#grupo-redes').classList.toggle('con-activo', enGrupo);
+  if (enGrupo) abrirGrupoRedes(true);
   try { localStorage.setItem('vista', vista); } catch { /* sin almacenamiento */ }
   if (vista === 'redes') setTimeout(pintarGrafica, 0);   // la gráfica necesita medir su ancho ya visible
   if (vista === 'inicio') setTimeout(pintarGraficaInicio, 0);
@@ -87,7 +98,11 @@ function irA(vista) {
   if (vista === 'usuarios') pintarUsuarios();
   if (vista === 'automatizaciones' && window.Automatizaciones) Automatizaciones.abrir();
 }
-document.querySelectorAll('.menu button').forEach(b => b.addEventListener('click', () => irA(b.dataset.vista)));
+document.querySelectorAll('.menu button[data-vista]').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.sub) { subRedes = b.dataset.sub; try { localStorage.setItem('subRedes', subRedes); } catch { /* sin almacenamiento */ } }
+  irA(b.dataset.vista);
+}));
+document.querySelector('#menu-redes').addEventListener('click', () => abrirGrupoRedes(document.querySelector('#sub-redes').hidden));
 // Mapa 2D de la sección Agentes: al entrar, los agentes se meten al mapa; al salir, vuelven a caminar por la página
 const infoMapa = (window.Mapa2D && document.getElementById('mapa-2d')) ? Mapa2D.montar(document.getElementById('mapa-2d')) : null;
 function mapaSegunVista(vista) {
