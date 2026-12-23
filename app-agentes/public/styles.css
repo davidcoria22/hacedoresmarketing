@@ -584,8 +584,13 @@ body[data-vista="mensajes"] .msg-app { height: calc(100vh - 28px); min-height: 4
 .rejilla.redes-vm .tarjeta.ancha { grid-column: 2 / -1; }
 /* Redes por partes: la gráfica (con seguidores y última publicación) o el reel en promoción */
 #vista-redes[data-sub="grafica"] .vm-card-reel, #vista-redes[data-sub="reel"] .redes-vm > :not(.vm-card-reel) { display: none; }
-#vista-redes[data-sub="grafica"] .redes-vm { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
-#vista-redes[data-sub="grafica"] .redes-vm .tarjeta.ancha { grid-column: 1 / -1; }
+/* Gráfica: última publicación, gráfica y seguidores, en tres columnas */
+#vista-redes[data-sub="grafica"] .redes-vm { grid-template-columns: minmax(280px, 1fr) minmax(0, 1.5fr) minmax(230px, .8fr); }
+#vista-redes[data-sub="grafica"] .redes-vm .tarjeta.ancha { grid-column: auto; order: -1; min-width: 0; }
+@media (min-width: 901px) and (max-width: 1200px) {
+  #vista-redes[data-sub="grafica"] .redes-vm { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+  #vista-redes[data-sub="grafica"] .redes-vm > .tarjeta:nth-child(3) { grid-column: 1 / -1; }
+}
 #vista-redes[data-sub="reel"] .redes-vm { grid-template-columns: minmax(0, 420px); }
 #vista-redes[data-sub="reel"] .redes-vm .vm-card-reel { grid-row: auto; }
 .vm-tit-nombre { font-size: 12px; }
