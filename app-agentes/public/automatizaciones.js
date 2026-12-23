@@ -73,10 +73,11 @@ window.Automatizaciones = (() => {
     $('#au-papelera').addEventListener('click', () => { filtro.papelera = !filtro.papelera; pintar(); });
     filas();
   }
+  const INFO_CTR = '<span class="au-info" tabindex="0" role="note" aria-label="CTR es el porcentaje de clics: de las personas que recibieron el mensaje, cuántas tocaron el enlace.">i<span aria-hidden="true">CTR es el porcentaje de clics: de las personas que recibieron el mensaje, cuántas tocaron el enlace.</span></span>';
   function filas() {
     const t = filtro.texto.toLowerCase();
     const v = lista.filter(a => !!a.eliminada === filtro.papelera && (!filtro.disparador || a.disparador === filtro.disparador) && (!filtro.estado || a.activa === (filtro.estado === 'si')) && (!t || (a.nombre + ' ' + a.palabras.join(' ')).toLowerCase().includes(t)));
-    $('#au-filas').innerHTML = '<div class="au-fila au-enc"><span></span><span>Nombre</span><span>Ejecuciones</span><span>CTR</span><span>Modificado</span></div>' + (v.length ? v.map(a =>
+    $('#au-filas').innerHTML = '<div class="au-fila au-enc"><span></span><span>Nombre</span><span>Ejecuciones</span><span>CTR' + INFO_CTR + '</span><span>Modificado</span></div>' + (v.length ? v.map(a =>
       '<button class="au-fila" data-id="' + h(a.id) + '"><span class="au-badge ' + (a.activa ? 'live' : '') + '">' + (a.activa ? 'LIVE' : 'APAGADA') + '</span><span class="au-nombre"><b>' + h(a.nombre) + '</b><small>' + resumen(a) + '</small></span><span>' + a.envios + '</span><span>' + a.ctr + '%</span><span class="neu">' + hace_(a.modificada) + '</span></button>').join('')
       : '<p class="neu au-nada">' + (filtro.papelera ? 'La papelera está vacía.' : lista.some(a => !a.eliminada) ? 'Ninguna coincide con la búsqueda.' : 'Todavía no hay automatizaciones. Crea la primera.') + '</p>');
     $('#au-filas').querySelectorAll('[data-id]').forEach(b => b.addEventListener('click', async () => {
@@ -130,7 +131,7 @@ window.Automatizaciones = (() => {
     c.innerHTML = '<div class="au-barra"><button class="au-btn" id="au-volver">‹ Volver</button><input class="au-titulo" data-c="nombre" maxlength="80" aria-label="Nombre" value="' + h(a.nombre) + '"><span class="au-badge ' + (a.activa ? 'live' : '') + '">' + (a.activa ? 'LIVE' : 'APAGADA') + '</span>' +
       (editar() ? '<span class="au-acciones">' + (a.id ? '<button class="au-btn peligro" id="au-eliminar">Eliminar</button><button class="au-btn" id="au-duplicar">Duplicar</button>' : '') + '<button class="au-btn" id="au-guardar">Guardar</button><button class="au-btn principal" id="au-activar">' + (a.activa ? 'Detener' : 'Activar') + '</button></span>' : '') + '</div>' +
       '<p class="au-error" id="au-error" role="alert">' + (a.ultimoError ? 'Último error: ' + h(a.ultimoError) : '') + '</p>' +
-      (a.id ? '<div class="au-metricas">' + [['Envíos', a.envios], ['Clics', a.clics], ['CTR', a.ctr + '%']].map(([t, v]) => '<section class="tarjeta"><span class="neu">' + t + '</span><strong>' + h(v ?? 0) + '</strong></section>').join('') + '</div>' : '') +
+      (a.id ? '<div class="au-metricas">' + [['Envíos', a.envios], ['Clics', a.clics], ['CTR', a.ctr + '%']].map(([t, v]) => '<section class="tarjeta"><span class="neu">' + t + (t === 'CTR' ? INFO_CTR : '') + '</span><strong>' + h(v ?? 0) + '</strong></section>').join('') + '</div>' : '') +
       '<div class="au-editor"><section class="tarjeta au-pasos">' + izq + '</section><section class="tarjeta au-previa"><div class="tit"><h3>Vista previa</h3></div><div id="au-previa"></div></section></div>';
 
     c.querySelectorAll('[data-c]').forEach(el => el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', () => {
